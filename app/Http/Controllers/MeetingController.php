@@ -17,17 +17,27 @@ class MeetingController extends Controller
         return view('admin.meetings.create'); // La vista del mapa que hicimos
     }
 
-    public function store(Request $request) {
+    public function store(Request $request)
+    {
         $data = $request->validate([
             'titulo' => 'required',
             'lugar' => 'required',
             'latitud' => 'required',
             'longitud' => 'required',
-            'fecha' => 'required',
+            'fecha' => 'required|date',
             'hora_inicio' => 'required',
+            // Validamos que los rangos sean opcionales
+            'entrada_desde' => 'nullable', 'entrada_hasta' => 'nullable',
+            'salida_desde' => 'nullable', 'salida_hasta' => 'nullable',
+            'entrada_2_desde' => 'nullable', 'entrada_2_hasta' => 'nullable',
+            'salida_2_desde' => 'nullable', 'salida_2_hasta' => 'nullable',
         ]);
-
-        Meeting::create($data); // Ahora solo enviamos los datos limpios
-        return redirect()->route('admin.dashboard')->with('success', 'Reunión creada');
+    
+        // Manejo del checkbox
+        $data['permitir_multiples'] = $request->has('permitir_multiples') ? true : false;
+    
+        Meeting::create($data);
+    
+        return redirect()->route('admin.dashboard')->with('success', 'Reunión creada exitosamente.');
     }
 }

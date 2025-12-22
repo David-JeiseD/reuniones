@@ -35,7 +35,9 @@
                             <li class="nav-item">
                                 <a class="nav-link fw-bold text-primary" href="{{ route('admin.dashboard') }}">PANEL ADMIN</a>
                             </li>
-                            
+                            <li class="nav-item">
+                                <a class="nav-link fw-bold text-warning" href="{{ route('admin.reporte.horas') }}">REPORTE DE HORAS</a>
+                            </li>
                             
                             <!-- Link a la Gestión de UGELs -->
                             <li class="nav-item">

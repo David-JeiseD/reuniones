@@ -57,4 +57,8 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Ugel::class, 'ugel_id');
     }
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
 }

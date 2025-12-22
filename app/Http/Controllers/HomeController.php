@@ -5,49 +5,41 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Meeting;
 use App\Models\Attendance;
-
+use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
     public function __construct()
     {
         $this->middleware('auth');
     }
 
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
     public function index()
     {
         $hoy = now()->format('Y-m-d');
-        
-        // Reunión de hoy
-        $reunion = \App\Models\Meeting::where('fecha', $hoy)->first();
+        $userId = Auth::id();
     
-        $asistencia = null;
-        if($reunion){
-            $asistencia = \App\Models\Attendance::where('user_id', auth()->id())
-                                    ->where('meeting_id', $reunion->id)
-                                    ->first();
-        }
+        // 1. Obtenemos TODAS las reuniones programadas para hoy
+        $reunionesHoy = Meeting::where('fecha', $hoy)->get();
     
-        // Próximas reuniones (no incluye la de hoy)
-        $proximasReuniones = \App\Models\Meeting::where('fecha', '>', $hoy)
-                                    ->orderBy('fecha', 'asc')
-                                    ->get();
+        // 2. Cargamos TODAS las asistencias del usuario de hoy
+        // Quitamos el keyBy() para que traiga tanto la de la mañana como la de la tarde
+        $asistenciasHoy = Attendance::where('user_id', $userId)
+            ->whereIn('meeting_id', $reunionesHoy->pluck('id'))
+            ->get(); // Retorna una colección limpia
     
-        $miHistorial = Attendance::where('user_id', auth()->id())
-                              ->with('meeting')
-                              ->orderBy('entrada', 'desc')
-                              ->get();
-
-        return view('home', compact('reunion', 'asistencia', 'proximasReuniones', 'miHistorial'));
+        // 3. Próximas reuniones (de mañana en adelante)
+        $proximasReuniones = Meeting::where('fecha', '>', $hoy)
+            ->orderBy('fecha', 'asc')
+            ->get();
+    
+        // 4. Mi historial personal (últimas 10 asistencias)
+        $miHistorial = Attendance::where('user_id', $userId)
+            ->with('meeting')
+            ->orderBy('entrada', 'desc')
+            ->take(10)
+            ->get();
+    
+        return view('home', compact('reunionesHoy', 'asistenciasHoy', 'proximasReuniones', 'miHistorial'));
     }
 }

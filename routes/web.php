@@ -44,4 +44,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::resource('ugels', App\Http\Controllers\Admin\UgelController::class)->only(['index', 'store', 'destroy']);
 
     Route::get('/meetings/{meeting}/pdf', [AdminController::class, 'generarPDF'])->name('admin.meetings.pdf');
+
+    Route::get('/reporte-horas', [AdminController::class, 'reporteHoras'])->name('admin.reporte.horas');
+    Route::get('/reporte-horas/pdf', [AdminController::class, 'descargarReporteHorasPDF'])->name('admin.reporte.horas.pdf');
 });

@@ -20,7 +20,19 @@ return new class extends Migration
             $table->decimal('longitud', 11, 8)->nullable();
             $table->date('fecha');
             $table->time('hora_inicio');
+            $table->time('entrada_desde')->nullable();
+            $table->time('entrada_hasta')->nullable();
+            $table->time('salida_desde')->nullable();
+            $table->time('salida_hasta')->nullable();
+
+            $table->time('entrada_2_desde')->nullable();
+            $table->time('entrada_2_hasta')->nullable();
+            $table->time('salida_2_desde')->nullable();
+            $table->time('salida_2_hasta')->nullable();
             $table->timestamps();
+            // Múltiples asistencias
+            $table->boolean('permitir_multiples')->default(false);
+            $table->boolean('habilitar_tarde')->default(false);
         });
     }
 

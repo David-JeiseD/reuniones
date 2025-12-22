@@ -11,7 +11,8 @@ class Attendance extends Model
         'meeting_id', 
         'entrada', 
         'salida', 
-        'estado' // <--- DEBE ESTAR AQUÍ
+        'estado', // <--- DEBE ESTAR AQUÍ
+        'bloque' 
     ];
 
     public function user() {

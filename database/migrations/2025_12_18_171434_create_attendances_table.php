@@ -15,9 +15,11 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained();
             $table->foreignId('meeting_id')->constrained();
+            $table->string('bloque')->nullable();
             $table->timestamp('entrada')->nullable();
             $table->timestamp('salida')->nullable();
             $table->string('estado')->default('Presente');
+            
             $table->timestamps();
         });
     }
