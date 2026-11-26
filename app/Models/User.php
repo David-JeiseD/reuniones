@@ -53,6 +53,13 @@ class User extends Authenticatable
         ];
     }
 
+    public function getAvatarUrlAttribute(): string
+    {
+        return $this->avatar
+            ? asset('storage/'.$this->avatar)
+            : 'https://ui-avatars.com/api/?background=1d4ed8&color=fff&name='.urlencode($this->name);
+    }
+
     public function ugel()
     {
         return $this->belongsTo(Ugel::class, 'ugel_id');

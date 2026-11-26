@@ -1,289 +1,243 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <!-- SECCIÓN: REUNIÓN DE HOY -->
-        <div class="col-md-10 mb-5">
-            <h4 class="mb-4 text-primary border-bottom pb-2">
-                <i class="bi bi-calendar-check"></i> Reuniones de Hoy ({{ now()->format('d/m/Y') }})
-            </h4>
-            
-            <div class="row">
-                @forelse($reunionesHoy as $r)
-                @php 
-                    $asistenciasDeEstaReunion = $asistenciasHoy->where('meeting_id', $r->id);
-                    $asistenciaM = $asistenciasDeEstaReunion->where('bloque', 'Mañana')->first();
-                    $asistenciaT = $asistenciasDeEstaReunion->where('bloque', 'Tarde')->first();
-                    $horaActual = now()->format('H:i:s');
-                @endphp
+@section('title', 'Inicio')
 
-                <div class="col-md-12 mb-4"> <!-- Cambiado a col-12 para mejor ancho -->
-                    <div class="card shadow-lg border-0 h-100">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+@section('content')
+@php
+    $hm = fn ($t) => $t ? \Carbon\Carbon::parse($t)->format('H:i') : '--:--';
+    $horaActual = now()->format('H:i:s');
+@endphp
+<div class="container">
+    {{-- Saludo --}}
+    <div class="hero mb-5">
+        <div class="row align-items-center g-3 position-relative" style="z-index:1">
+            <div class="col-md">
+                <p class="mb-1 opacity-75">{{ ucfirst(now()->isoFormat('dddd, D [de] MMMM')) }}</p>
+                <h1 class="h3 mb-1">Hola, {{ Str::words(auth()->user()->name, 1, '') }} 👋</h1>
+                <p class="mb-0 opacity-75">
+                    @if($reunionesHoy->count())
+                        Tienes {{ $reunionesHoy->count() }} {{ $reunionesHoy->count() === 1 ? 'reunión' : 'reuniones' }} hoy. Recuerda activar tu GPS para marcar.
+                    @else
+                        No tienes reuniones programadas para hoy.
+                    @endif
+                </p>
+            </div>
+            <div class="col-md-auto text-md-end">
+                <div class="hero-clock" id="reloj">{{ now()->format('H:i:s') }}</div>
+                <small class="opacity-75">Hora del servidor</small>
+            </div>
+        </div>
+    </div>
+
+    {{-- Reuniones de hoy --}}
+    <h2 class="section-title"><i class="bi bi-calendar-check"></i> Reuniones de hoy</h2>
+    <div class="row g-4 mb-5">
+        @forelse($reunionesHoy as $r)
+            @php
+                $turnos = [['bloque' => 'Mañana', 'icon' => 'bi-sun', 'ed' => $r->entrada_desde, 'eh' => $r->entrada_hasta, 'sd' => $r->salida_desde, 'sh' => $r->salida_hasta]];
+                if ($r->habilitar_tarde) {
+                    $turnos[] = ['bloque' => 'Tarde', 'icon' => 'bi-moon-stars', 'ed' => $r->entrada_2_desde, 'eh' => $r->entrada_2_hasta, 'sd' => $r->salida_2_desde, 'sh' => $r->salida_2_hasta];
+                }
+            @endphp
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                             <div>
-                                <h5 class="fw-bold mb-0 text-primary">{{ $r->titulo }}</h5>
-                                <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ $r->lugar }}</small>
+                                <h3 class="h5 mb-1">{{ $r->titulo }}</h3>
+                                <div class="text-secondary small">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ $r->lugar }}
+                                    <span class="mx-2">·</span>
+                                    <i class="bi bi-clock me-1"></i>Inicia {{ $hm($r->hora_inicio) }}
+                                </div>
                             </div>
-                            <a href="https://www.google.com/maps/search/?api=1&query={{ $r->latitud }},{{ $r->longitud }}" 
-                            target="_blank" class="btn btn-sm btn-outline-danger rounded-pill">
-                                <i class="bi bi-geo-alt-fill"></i> Ver en Maps
+                            <a href="https://www.google.com/maps/search/?api=1&query={{ $r->latitud }},{{ $r->longitud }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill">
+                                <i class="bi bi-map me-1"></i> Cómo llegar
                             </a>
                         </div>
-                        
-                        <div class="card-body">
-                            @if($r->habilitar_tarde)
-                                {{-- SI TIENE TURNO TARDE: MOSTRAR DOS COLUMNAS --}}
-                                <div class="row text-center">
-                                    <!-- TURNO MAÑANA -->
-                                    <div class="col-6 border-end">
-                                        <p class="fw-bold mb-2 text-secondary"><i class="bi bi-sun"></i> TURNO MAÑANA</p>
-                                        <small class="d-block text-muted mb-2">
-                                            Entrada: {{ \Carbon\Carbon::parse($r->entrada_desde)->format('H:i') }} - {{ \Carbon\Carbon::parse($r->entrada_hasta)->format('H:i') }}
-                                        </small>
 
-                                        @if(!$asistenciaM)
-                                            @if($horaActual >= $r->entrada_desde && $horaActual <= $r->entrada_hasta)
-                                                <button onclick="obtenerUbicacion('entrada', {{ $r->id }})" class="btn btn-success w-100 py-2 shadow-sm">ENTRADA</button>
-                                            @else
-                                                <button class="btn btn-outline-secondary w-100 py-2" disabled>Cerrado</button>
+                        <div class="row g-3">
+                            @foreach($turnos as $t)
+                                @php
+                                    $a = $asistenciasHoy->where('meeting_id', $r->id)->where('bloque', $t['bloque'])->first();
+                                    $entradaAbierta = $t['ed'] && $t['eh'] && $horaActual >= $t['ed'] && $horaActual <= $t['eh'];
+                                    $salidaAbierta = $t['sd'] && $t['sh'] && $horaActual >= $t['sd'] && $horaActual <= $t['sh'];
+                                    $estado = !$a ? ($entradaAbierta ? 'is-open' : '') : ($a->salida ? 'is-done' : ($salidaAbierta ? 'is-open' : ''));
+                                @endphp
+                                <div class="col-md-{{ count($turnos) > 1 ? 6 : 12 }}">
+                                    <div class="shift {{ $estado }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="shift-title"><i class="bi {{ $t['icon'] }}"></i> Turno {{ count($turnos) > 1 ? $t['bloque'] : 'único' }}</span>
+                                            @if($a && $a->salida)
+                                                <span class="badge badge-soft-primary"><i class="bi bi-check2-all"></i> Completo</span>
+                                            @elseif($a)
+                                                <span class="badge {{ $a->estado === 'Tardanza' ? 'badge-soft-warning' : 'badge-soft-success' }}">{{ $a->estado }}</span>
+                                            @elseif($entradaAbierta)
+                                                <span class="badge badge-soft-success"><span class="pulse-dot me-1"></span> Abierto</span>
                                             @endif
-                                        @elseif($asistenciaM && !$asistenciaM->salida)
-                                            <div class="badge bg-light text-primary mb-2 border w-100 p-2">Entró: {{ \Carbon\Carbon::parse($asistenciaM->entrada)->format('H:i A') }}</div>
-                                            @if($horaActual >= $r->salida_desde && $horaActual <= $r->salida_hasta)
-                                                <button onclick="obtenerUbicacion('salida', {{ $r->id }})" class="btn btn-danger w-100 py-2 shadow-sm">SALIDA</button>
+                                        </div>
+                                        <div class="shift-window d-flex flex-wrap gap-3">
+                                            <span><i class="bi bi-box-arrow-in-right me-1"></i>Entrada {{ $hm($t['ed']) }} – {{ $hm($t['eh']) }}</span>
+                                            <span><i class="bi bi-box-arrow-right me-1"></i>Salida {{ $hm($t['sd']) }} – {{ $hm($t['sh']) }}</span>
+                                        </div>
+
+                                        @if(!$a)
+                                            @if($entradaAbierta)
+                                                <button onclick="marcar('entrada', {{ $r->id }}, this)" class="btn btn-success btn-lg w-100"><i class="bi bi-fingerprint me-1"></i> Marcar entrada</button>
                                             @else
-                                                <button class="btn btn-outline-secondary w-100 py-2" disabled>Fuera de Rango</button>
+                                                <button class="btn btn-light w-100 text-secondary" disabled><i class="bi bi-lock me-1"></i> Entrada {{ $horaActual < ($t['ed'] ?? '') ? 'aún no disponible' : 'cerrada' }}</button>
+                                            @endif
+                                        @elseif(!$a->salida)
+                                            <div class="small">Ingresaste a las <strong>{{ \Carbon\Carbon::parse($a->entrada)->format('h:i A') }}</strong></div>
+                                            @if($salidaAbierta)
+                                                <button onclick="marcar('salida', {{ $r->id }}, this)" class="btn btn-danger btn-lg w-100"><i class="bi bi-door-open me-1"></i> Marcar salida</button>
+                                            @else
+                                                <button class="btn btn-light w-100 text-secondary" disabled><i class="bi bi-hourglass-split me-1"></i> Salida fuera de horario</button>
                                             @endif
                                         @else
-                                            <div class="alert alert-success py-2 mb-0">Completo</div>
-                                        @endif
-                                    </div>
-
-                                    <!-- TURNO TARDE -->
-                                    <div class="col-6">
-                                        <p class="fw-bold mb-2 text-secondary"><i class="bi bi-moon-stars"></i> TURNO TARDE</p>
-                                        <small class="d-block text-muted mb-2">
-                                            Entrada: {{ \Carbon\Carbon::parse($r->entrada_2_desde)->format('H:i') }} - {{ \Carbon\Carbon::parse($r->entrada_2_hasta)->format('H:i') }}
-                                        </small>
-
-                                        @if(!$asistenciaT)
-                                            @if($horaActual >= $r->entrada_2_desde && $horaActual <= $r->entrada_2_hasta)
-                                                <button onclick="obtenerUbicacion('entrada', {{ $r->id }})" class="btn btn-success w-100 py-2 shadow-sm">ENTRADA</button>
-                                            @else
-                                                <button class="btn btn-outline-secondary w-100 py-2" disabled>Cerrado</button>
-                                            @endif
-                                        @elseif($asistenciaT && !$asistenciaT->salida)
-                                            <div class="badge bg-light text-primary mb-2 border w-100 p-2">Entró: {{ \Carbon\Carbon::parse($asistenciaT->entrada)->format('H:i A') }}</div>
-                                            @if($horaActual >= $r->salida_2_desde && $horaActual <= $r->salida_2_hasta)
-                                                <button onclick="obtenerUbicacion('salida', {{ $r->id }})" class="btn btn-danger w-100 py-2 shadow-sm">SALIDA</button>
-                                            @else
-                                                <button class="btn btn-outline-secondary w-100 py-2" disabled>Fuera de Rango</button>
-                                            @endif
-                                        @else
-                                            <div class="alert alert-success py-2 mb-0">Completo</div>
+                                            <div class="small text-secondary">
+                                                {{ \Carbon\Carbon::parse($a->entrada)->format('h:i A') }} → {{ \Carbon\Carbon::parse($a->salida)->format('h:i A') }}
+                                            </div>
                                         @endif
                                     </div>
                                 </div>
-                            @else
-                                {{-- SI NO TIENE TURNO TARDE: MOSTRAR UNA SOLA COLUMNA CENTRADA --}}
-                                <div class="text-center mx-auto" style="max-width: 400px;">
-                                    <p class="fw-bold mb-2 text-secondary"><i class="bi bi-clock-history"></i> TURNO ÚNICO</p>
-                                    <small class="d-block text-muted mb-2">
-                                        Rango de Entrada: {{ \Carbon\Carbon::parse($r->entrada_desde)->format('H:i') }} - {{ \Carbon\Carbon::parse($r->entrada_hasta)->format('H:i') }}
-                                    </small>
-
-                                    @if(!$asistenciaM)
-                                        @if($horaActual >= $r->entrada_desde && $horaActual <= $r->entrada_hasta)
-                                            <button onclick="obtenerUbicacion('entrada', {{ $r->id }})" class="btn btn-success btn-lg w-100 py-3 shadow-sm">MARCAR ENTRADA</button>
-                                        @else
-                                            <div class="alert alert-warning">El proceso de entrada no está activo.</div>
-                                        @endif
-                                    @elseif($asistenciaM && !$asistenciaM->salida)
-                                        <div class="alert alert-info py-2">Ingresaste a las: <strong>{{ \Carbon\Carbon::parse($asistenciaM->entrada)->format('H:i A') }}</strong></div>
-                                        @if($horaActual >= $r->salida_desde && $horaActual <= $r->salida_hasta)
-                                            <button onclick="obtenerUbicacion('salida', {{ $r->id }})" class="btn btn-danger btn-lg w-100 py-3 shadow-sm">MARCAR SALIDA</button>
-                                        @else
-                                            <button class="btn btn-outline-secondary w-100" disabled>Salida fuera de horario</button>
-                                        @endif
-                                    @else
-                                        <div class="alert alert-success"><i class="bi bi-check-circle"></i> Asistencia finalizada con éxito</div>
-                                    @endif
-                                </div>
-                            @endif
+                            @endforeach
                         </div>
                     </div>
                 </div>
-                @empty
-                    <div class="col-md-12 text-center">
-                        <div class="alert alert-light border shadow-sm">No hay reuniones programadas para hoy.</div>
-                    </div>
-                @endforelse
             </div>
-        </div>
+        @empty
+            <div class="col-12">
+                <div class="card"><div class="empty-state"><i class="bi bi-cup-hot"></i>No hay reuniones programadas para hoy.</div></div>
+            </div>
+        @endforelse
+    </div>
 
-        <!-- SECCIÓN: PRÓXIMAS REUNIONES -->
-        <div class="col-md-10 mb-5">
-            <h4 class="mb-4 border-bottom pb-2 text-secondary"><i class="bi bi-calendar-event"></i> Calendario de Próximas Reuniones</h4>
-            <div class="row">
+    <div class="row g-4">
+        {{-- Próximas reuniones --}}
+        <div class="col-lg-5">
+            <h2 class="section-title"><i class="bi bi-calendar-event"></i> Próximas reuniones</h2>
+            <div class="d-flex flex-column gap-3">
                 @forelse($proximasReuniones as $p)
-                    <div class="col-md-6 mb-4">
-                        <div class="card h-100 border-0 shadow-sm hover-shadow">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="badge bg-warning text-dark px-3 py-2">
-                                        {{ \Carbon\Carbon::parse($p->fecha)->isoFormat('LL') }}
-                                    </span>
-                                    <small class="text-muted fw-bold">
-                                        {{ \Carbon\Carbon::parse($p->hora_inicio)->format('H:i A') }}
-                                    </small>
-                                </div>
-                                <h5 class="card-title fw-bold text-dark">{{ $p->titulo }}</h5>
-                                <p class="card-text text-muted small">
-                                    <i class="bi bi-geo-alt text-danger"></i> {{ $p->lugar }}
-                                </p>
+                    @php $f = \Carbon\Carbon::parse($p->fecha); @endphp
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ $p->latitud }},{{ $p->longitud }}" target="_blank" rel="noopener" class="card card-lift text-decoration-none text-body">
+                        <div class="card-body d-flex gap-3 align-items-center">
+                            <div class="date-chip">
+                                <div class="day">{{ $f->format('d') }}</div>
+                                <div class="month">{{ $f->isoFormat('MMM') }}</div>
                             </div>
-                            <div class="card-footer bg-white border-0 pb-3">
-                                <a href="https://www.google.com/maps/search/?api=1&query={{ $p->latitud }},{{ $p->longitud }}" 
-                                   target="_blank" 
-                                   class="btn btn-sm btn-outline-primary w-100 rounded-pill">
-                                    Ver ubicación en mapa
-                                </a>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-bold text-truncate">{{ $p->titulo }}</div>
+                                <div class="small text-secondary text-truncate"><i class="bi bi-geo-alt me-1"></i>{{ $p->lugar }}</div>
+                            </div>
+                            <div class="text-end small">
+                                <div class="fw-semibold">{{ $hm($p->hora_inicio) }}</div>
+                                <div class="text-secondary">{{ $f->diffForHumans(now()->startOfDay(), ['syntax' => \Carbon\CarbonInterface::DIFF_RELATIVE_TO_NOW]) }}</div>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 @empty
-                    <div class="col-12 text-center py-3">
-                        <p class="text-muted italic">No hay más reuniones programadas próximamente.</p>
-                    </div>
+                    <div class="card"><div class="empty-state"><i class="bi bi-calendar2-x"></i>Sin reuniones próximas.</div></div>
                 @endforelse
             </div>
         </div>
 
-        <!-- SECCIÓN: MI HISTORIAL -->
-        <div class="col-md-10 mb-5">
-            <h4 class="mb-3 text-secondary border-bottom pb-2"><i class="bi bi-clock-history"></i> Mi Historial de Asistencias</h4>
-            <div class="table-responsive bg-white shadow-sm rounded">
-                <table class="table table-hover mb-0">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Reunión</th>
-                            <th>Fecha</th>
-                            <th>Entrada</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($miHistorial as $h)
-                        <tr>
-                            <td>{{ $h->meeting->titulo }}</td>
-                            <td>{{ \Carbon\Carbon::parse($h->meeting->fecha)->format('d/m/Y') }}</td>
-                            <td>{{ \Carbon\Carbon::parse($h->entrada)->format('H:i A') }}</td>
-                            <td>
-                                @if($h->estado == 'Presente')
-                                    <span class="badge bg-success">Presente</span>
-                                @else
-                                    <span class="badge bg-warning text-dark">Tardanza</span>
-                                @endif
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="4" class="text-center text-muted">Aún no tienes registros de asistencia.</td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+        {{-- Historial --}}
+        <div class="col-lg-7">
+            <h2 class="section-title"><i class="bi bi-clock-history"></i> Mi historial</h2>
+            <div class="card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr><th>Reunión</th><th>Fecha</th><th>Horario</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse($miHistorial as $h)
+                                <tr>
+                                    <td class="fw-semibold">{{ $h->meeting->titulo }}</td>
+                                    <td class="text-nowrap">
+                                        {{ \Carbon\Carbon::parse($h->meeting->fecha)->format('d/m/Y') }}
+                                        <div class="small text-secondary">{{ $h->bloque }}</div>
+                                    </td>
+                                    <td class="small text-nowrap">
+                                        {{ \Carbon\Carbon::parse($h->entrada)->format('H:i') }}
+                                        – {{ $h->salida ? \Carbon\Carbon::parse($h->salida)->format('H:i') : '…' }}
+                                    </td>
+                                    <td><span class="badge {{ $h->estado === 'Presente' ? 'badge-soft-success' : 'badge-soft-warning' }}">{{ $h->estado }}</span></td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4"><div class="empty-state py-4"><i class="bi bi-journal"></i>Aún no tienes registros de asistencia.</div></td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 </div>
+@endsection
 
+@push('scripts')
 <script>
-/**
- * Función para marcar asistencia con GPS
- * @param {string} tipo - 'entrada' o 'salida'
- * @param {number} meetingId - El ID de la reunión específica
- */
-function obtenerUbicacion(tipo, meetingId) {
-    if (!navigator.geolocation) {
-        Swal.fire('Error', 'Tu navegador no soporta geolocalización', 'error');
-        return;
-    }
+// Reloj en vivo, sincronizado con la hora del servidor (los turnos se validan con ella)
+(() => {
+    const el = document.getElementById('reloj');
+    const offset = {{ now()->getTimestampMs() }} - Date.now();
+    setInterval(() => {
+        el.textContent = new Date(Date.now() + offset).toLocaleTimeString('es-PE', { hour12: false, timeZone: @json(config('app.timezone')) });
+    }, 1000);
+})();
 
-    // Configuración para que el GPS sea más rápido y preciso
-    const gpsOptions = {
-        enableHighAccuracy: true, // Forzar uso de GPS real
-        timeout: 10000,           // Esperar máximo 10 segundos
-        maximumAge: 0             // No usar ubicaciones viejas guardadas en caché
-    };
+function marcar(tipo, meetingId, btn) {
+    if (!navigator.geolocation) {
+        return Swal.fire('Sin GPS', 'Tu navegador no soporta geolocalización.', 'error');
+    }
+    btn.disabled = true; // evita doble clic mientras se procesa
 
     Swal.fire({
-        title: 'Detectando ubicación...',
-        text: 'Por favor espera, estamos conectando con el GPS',
+        title: 'Detectando ubicación…',
+        text: 'Mantén el GPS activado',
         allowOutsideClick: false,
-        didOpen: () => { Swal.showLoading(); }
+        didOpen: () => Swal.showLoading(),
     });
 
     navigator.geolocation.getCurrentPosition(
-        (position) => {
-            const lat = position.coords.latitude;
-            const lng = position.coords.longitude;
-
-            // Decidir a qué ruta enviar los datos
-            const url = tipo === 'entrada' ? "{{ route('asistencia.entrada') }}" : "{{ route('asistencia.salida') }}";
-
-            fetch(url, {
+        ({ coords }) => {
+            fetch(tipo === 'entrada' ? @json(route('asistencia.entrada')) : @json(route('asistencia.salida')), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 },
-                body: JSON.stringify({
-                    meeting_id: meetingId, // <--- Ahora usamos el ID que viene por parámetro
-                    latitud: lat,
-                    longitud: lng
-                })
+                body: JSON.stringify({ meeting_id: meetingId, latitud: coords.latitude, longitud: coords.longitude }),
             })
-            .then(response => response.json())
+            .then(r => r.json().catch(() => ({ message: 'Respuesta inválida del servidor (' + r.status + ').' })))
             .then(data => {
                 if (data.success) {
-                    Swal.fire({
-                        title: '¡Logrado!',
-                        text: data.message,
-                        icon: 'success'
-                    }).then(() => {
-                        location.reload(); 
-                    });
+                    Swal.fire({ title: '¡Listo!', text: data.message, icon: 'success', confirmButtonColor: '#1d4ed8' })
+                        .then(() => location.reload());
                 } else {
-                    Swal.fire('Error', data.message, 'error');
+                    btn.disabled = false;
+                    Swal.fire({ title: 'No se pudo marcar', text: data.message || 'Inténtalo nuevamente.', icon: 'error', confirmButtonColor: '#1d4ed8' });
                 }
             })
-            .catch(error => {
-                console.error(error);
-                Swal.fire('Error', 'Hubo un fallo al conectar con el servidor', 'error');
+            .catch(() => {
+                btn.disabled = false;
+                Swal.fire('Sin conexión', 'No se pudo conectar con el servidor.', 'error');
             });
         },
         (error) => {
-            let msg = 'Error desconocido al obtener ubicación';
-            if(error.code === 1) msg = 'Debes permitir el acceso al GPS para marcar.';
-            if(error.code === 2) msg = 'No se pudo determinar la ubicación (señal débil).';
-            if(error.code === 3) msg = 'Se agotó el tiempo de espera para el GPS.';
-            
-            Swal.fire('Fallo de GPS', msg, 'error');
+            btn.disabled = false;
+            const msgs = {
+                1: 'Debes permitir el acceso a tu ubicación para marcar.',
+                2: 'No se pudo determinar tu ubicación (señal débil).',
+                3: 'Se agotó el tiempo de espera del GPS.',
+            };
+            Swal.fire('Fallo de GPS', msgs[error.code] || 'Error desconocido al obtener ubicación.', 'error');
         },
-        gpsOptions
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 }
 </script>
-
-<style>
-    .hover-shadow:hover {
-        transform: translateY(-5px);
-        transition: all 0.3s ease;
-        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
-    }
-    .badge { font-size: 0.9em; }
-</style>
-@endsection
+@endpush

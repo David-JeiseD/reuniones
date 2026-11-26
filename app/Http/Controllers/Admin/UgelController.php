@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 class UgelController extends Controller
 {
     public function index() {
-        $ugels = Ugel::all();
+        $ugels = Ugel::withCount('users')->orderBy('nombre')->get();
         return view('admin.ugels.index', compact('ugels'));
     }
 

@@ -9,8 +9,7 @@ use App\Models\Meeting;
 class MeetingController extends Controller
 {
     public function index() {
-        $meetings = Meeting::orderBy('fecha', 'desc')->get();
-        return view('admin.dashboard', compact('meetings')); // O una vista específica
+        return redirect()->route('admin.dashboard');
     }
 
     public function create() {
@@ -22,19 +21,21 @@ class MeetingController extends Controller
         $data = $request->validate([
             'titulo' => 'required',
             'lugar' => 'required',
-            'latitud' => 'required',
-            'longitud' => 'required',
+            'latitud' => 'required|numeric|between:-90,90',
+            'longitud' => 'required|numeric|between:-180,180',
             'fecha' => 'required|date',
-            'hora_inicio' => 'required',
-            // Validamos que los rangos sean opcionales
-            'entrada_desde' => 'nullable', 'entrada_hasta' => 'nullable',
-            'salida_desde' => 'nullable', 'salida_hasta' => 'nullable',
-            'entrada_2_desde' => 'nullable', 'entrada_2_hasta' => 'nullable',
-            'salida_2_desde' => 'nullable', 'salida_2_hasta' => 'nullable',
+            'hora_inicio' => 'required|date_format:H:i',
+            // Rangos opcionales; cada "hasta" debe ser posterior a su "desde"
+            'entrada_desde' => 'nullable|date_format:H:i|required_with:entrada_hasta', 'entrada_hasta' => 'nullable|date_format:H:i|required_with:entrada_desde|after:entrada_desde',
+            'salida_desde' => 'nullable|date_format:H:i|required_with:salida_hasta', 'salida_hasta' => 'nullable|date_format:H:i|required_with:salida_desde|after:salida_desde',
+            // Si se habilita la tarde, su ventana de entrada es obligatoria
+            'entrada_2_desde' => 'nullable|date_format:H:i|required_if:habilitar_tarde,1', 'entrada_2_hasta' => 'nullable|date_format:H:i|required_if:habilitar_tarde,1|after:entrada_2_desde',
+            'salida_2_desde' => 'nullable|date_format:H:i|required_with:salida_2_hasta', 'salida_2_hasta' => 'nullable|date_format:H:i|required_with:salida_2_desde|after:salida_2_desde',
         ]);
     
-        // Manejo del checkbox
-        $data['permitir_multiples'] = $request->has('permitir_multiples') ? true : false;
+        // Checkboxes: si no vienen marcados, no llegan en el request
+        $data['permitir_multiples'] = $request->boolean('permitir_multiples');
+        $data['habilitar_tarde'] = $request->boolean('habilitar_tarde');
     
         Meeting::create($data);
     

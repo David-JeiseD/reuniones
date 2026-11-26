@@ -15,8 +15,8 @@ class AttendanceController extends Controller
         // 1. VALIDACIÓN DE DATOS RECIBIDOS (Del segundo código)
         $request->validate([
             'meeting_id' => 'required|exists:meetings,id',
-            'latitud' => 'required',
-            'longitud' => 'required',
+            'latitud' => 'required|numeric|between:-90,90',
+            'longitud' => 'required|numeric|between:-180,180',
         ]);
 
         $reunion = Meeting::findOrFail($request->meeting_id);
@@ -71,7 +71,7 @@ class AttendanceController extends Controller
             'meeting_id' => $reunion->id,
             'entrada' => $ahora,
             'bloque' => $bloque,
-            'estado' => $this->calcularEstado($reunion, $ahora)
+            'estado' => $this->calcularEstado($reunion, $ahora, $bloque)
         ]);
 
         return response()->json(['success' => true, 'message' => "Entrada $bloque registrada."]);
@@ -79,6 +79,12 @@ class AttendanceController extends Controller
 
     public function marcarSalida(Request $request)
     {
+        $request->validate([
+            'meeting_id' => 'required|exists:meetings,id',
+            'latitud' => 'required|numeric|between:-90,90',
+            'longitud' => 'required|numeric|between:-180,180',
+        ]);
+
         $reunion = Meeting::findOrFail($request->meeting_id);
         $ahora = now();
         $horaActual = $ahora->format('H:i:s');
@@ -126,8 +132,10 @@ class AttendanceController extends Controller
         return $earthRadius * $c;
     }
 
-    private function calcularEstado($reunion, $ahora) {
-        $horaInicioOficial = Carbon::parse($reunion->fecha . ' ' . $reunion->hora_inicio);
+    private function calcularEstado($reunion, $ahora, $bloque) {
+        // La tarde se mide contra el inicio de su propia ventana, no contra la hora de la mañana
+        $hora = $bloque === 'Tarde' ? $reunion->entrada_2_desde : $reunion->hora_inicio;
+        $horaInicioOficial = Carbon::parse($reunion->fecha)->setTimeFromTimeString($hora);
         return ($ahora->gt($horaInicioOficial->addMinutes(15))) ? 'Tardanza' : 'Presente';
     }
 }

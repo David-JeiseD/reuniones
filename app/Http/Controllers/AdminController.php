@@ -7,6 +7,7 @@ use App\Models\Meeting;
 use App\Models\Attendance;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -15,9 +16,10 @@ class AdminController extends Controller
         // Contamos a todos los usuarios registrados sin filtrar por rol
         $totalUsuarios = User::count(); 
         $totalReuniones = Meeting::count();
-        $reuniones = Meeting::orderBy('fecha', 'desc')->get();
-        
-        return view('admin.dashboard', compact('totalUsuarios', 'totalReuniones', 'reuniones'));
+        $asistenciasHoy = Attendance::whereDate('entrada', today())->count();
+        $reuniones = Meeting::withCount('attendances')->orderBy('fecha', 'desc')->get();
+
+        return view('admin.dashboard', compact('totalUsuarios', 'totalReuniones', 'asistenciasHoy', 'reuniones'));
     }
 
     public function verAsistencias(Meeting $meeting)
@@ -31,12 +33,6 @@ class AdminController extends Controller
         return view('admin.asistencias', compact('meeting', 'asistencias'));
     }
 
-    public function historialGeneral() 
-    {
-        $asistencias = Attendance::with(['user', 'meeting'])->orderBy('created_at', 'desc')->get();
-        return view('admin.historial_general', compact('asistencias'));
-    }
-
     public function generarPDF(Meeting $meeting)
     {
         $asistencias = Attendance::where('meeting_id', $meeting->id)
@@ -45,7 +41,7 @@ class AdminController extends Controller
                                 ->get();
 
         $pdf = Pdf::loadView('admin.reports.attendance_pdf', compact('meeting', 'asistencias'));
-        return $pdf->download('Asistencia-'.$meeting->titulo.'.pdf');
+        return $pdf->download('Asistencia-'.Str::slug($meeting->titulo).'.pdf');
     }
 
     /**
@@ -87,7 +83,7 @@ class AdminController extends Controller
                 if ($asistencia->entrada && $asistencia->salida) {
                     $entrada = Carbon::parse($asistencia->entrada);
                     $salida = Carbon::parse($asistencia->salida);
-                    $totalMinutos += $entrada->diffInMinutes($salida);
+                    $totalMinutos += (int) $entrada->diffInMinutes($salida); // Carbon 3 devuelve float
                     $conteoAsistencias++;
                 }
             }
@@ -99,7 +95,7 @@ class AdminController extends Controller
                 'nombre' => $user->name,
                 'dni'    => $user->dni,
                 'ugel'   => $user->ugel->nombre ?? 'N/A',
-                'cargo'  => $user->cargo ?? 'Administrador',
+                'cargo'  => $user->cargo ?? 'Sin cargo',
                 'total_reuniones'   => $conteoAsistencias,
                 'horas_formateadas' => "{$horas}h {$minutos}m",
                 'total_horas_decimal' => round($totalMinutos / 60, 2)

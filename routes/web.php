@@ -18,25 +18,25 @@ Auth::routes();
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 
+// Público (se usa en el registro): limitado para no agotar el token de la API
+Route::get('/consulta-dni/{dni}', [DniController::class, 'obtenerDatos'])->middleware('throttle:10,1');
 
-Route::get('/consulta-dni/{dni}', [DniController::class, 'obtenerDatos']);
+Route::middleware('auth')->group(function () {
+    Route::get('/completar-perfil', [UserController::class, 'showCompletarPerfil'])->name('perfil.completar');
+    Route::post('/completar-perfil', [UserController::class, 'storeCompletarPerfil'])->name('perfil.guardar');
 
-Route::get('/completar-perfil', [App\Http\Controllers\UserController::class, 'showCompletarPerfil'])->name('perfil.completar');
-Route::post('/completar-perfil', [App\Http\Controllers\UserController::class, 'storeCompletarPerfil'])->name('perfil.guardar');
-
-
-Route::post('/asistencia/entrada', [AttendanceController::class, 'marcarEntrada'])->name('asistencia.entrada');
-Route::post('/asistencia/salida', [AttendanceController::class, 'marcarSalida'])->name('asistencia.salida');
-Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
-Route::post('/perfil/actualizar', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
-Route::get('/admin/historial-general', [AdminController::class, 'historialGeneral'])->name('admin.historial');
+    Route::post('/asistencia/entrada', [AttendanceController::class, 'marcarEntrada'])->name('asistencia.entrada')->middleware('throttle:10,1');
+    Route::post('/asistencia/salida', [AttendanceController::class, 'marcarSalida'])->name('asistencia.salida')->middleware('throttle:10,1');
+    Route::get('/perfil', [UserController::class, 'perfil'])->name('perfil');
+    Route::post('/perfil/actualizar', [UserController::class, 'actualizarPerfil'])->name('perfil.actualizar');
+});
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // Dashboard de Admin
     Route::get('/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
     
     // CRUD de Reuniones
-    Route::resource('meetings', MeetingController::class);
+    Route::resource('meetings', MeetingController::class)->only(['index', 'create', 'store']);
     
     // Reporte de Asistencia de una reunión específica
     Route::get('/meetings/{meeting}/asistencias', [AdminController::class, 'verAsistencias'])->name('admin.meetings.asistencias');

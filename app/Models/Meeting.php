@@ -14,4 +14,9 @@ class Meeting extends Model
         'salida_2_desde', 'salida_2_hasta',
         'permitir_multiples','habilitar_tarde'
     ];
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
 }

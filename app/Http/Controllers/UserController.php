@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Ugel;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -38,7 +39,8 @@ class UserController extends Controller
 
     public function perfil() {
         $ugels = Ugel::all();
-        return view('auth.perfil', compact('ugels'));
+        $cargos = $this->cargosPermitidos();
+        return view('auth.perfil', compact('ugels', 'cargos'));
     }
     
     public function actualizarPerfil(Request $request) {
@@ -47,15 +49,15 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required',
             'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'ugel_id' => 'required',
-            'cargo' => 'required'
+            'ugel_id' => 'required|exists:ugels,id',
+            'cargo' => ['required', Rule::in($this->cargosPermitidos())],
         ]);
     
         $data = $request->only('name', 'cargo', 'ugel_id');
     
         if ($request->hasFile('avatar')) {
             // Borrar foto anterior si existe
-            if ($user->avatar) { Storage::delete('public/'.$user->avatar); }
+            if ($user->avatar) { Storage::disk('public')->delete($user->avatar); }
             
             $path = $request->file('avatar')->store('avatars', 'public');
             $data['avatar'] = $path;
@@ -63,5 +65,12 @@ class UserController extends Controller
     
         $user->update($data);
         return back()->with('success', 'Perfil actualizado correctamente');
+    }
+
+    // "Administrador" solo lo puede conservar quien tiene el rol admin
+    private function cargosPermitidos(): array
+    {
+        $cargos = ['Director', 'Auxiliar', 'Docente'];
+        return auth()->user()->hasRole('admin') ? [...$cargos, 'Administrador'] : $cargos;
     }
 }

@@ -1,7 +1,29 @@
-// Body
-$body-bg: #f8fafc;
+// Paleta institucional: azul profundo + ámbar
+$primary: #1d4ed8;
+$secondary: #64748b;
+$success: #059669;
+$info: #0891b2;
+$warning: #f59e0b;
+$danger: #dc2626;
+$dark: #0f172a;
 
-// Typography
-$font-family-sans-serif: 'Nunito', sans-serif;
-$font-size-base: 0.9rem;
+$body-bg: #f1f5f9;
+$body-color: #1e293b;
+
+// Tipografía
+$font-family-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+$font-size-base: 0.95rem;
 $line-height-base: 1.6;
+$headings-font-weight: 700;
+
+// Formas
+$border-radius: .6rem;
+$border-radius-lg: .9rem;
+$border-radius-sm: .4rem;
+$card-border-width: 0;
+$card-cap-bg: transparent;
+$input-btn-padding-y: .55rem;
+$input-btn-padding-x: 1rem;
+$btn-font-weight: 600;
+$table-cell-padding-y: .8rem;
+$table-cell-padding-x: 1rem;

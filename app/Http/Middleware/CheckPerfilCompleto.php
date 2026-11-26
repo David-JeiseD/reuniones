@@ -22,7 +22,7 @@ class CheckPerfilCompleto
             }
 
             // Para el resto, validar perfil_completo
-            if (!auth()->user()->perfil_completo && !$request->is('completar-perfil*')) {
+            if (!auth()->user()->perfil_completo && !$request->is('completar-perfil*', 'logout')) {
                 return redirect()->route('perfil.completar');
             }
         }

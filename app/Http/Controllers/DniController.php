@@ -10,8 +10,12 @@ class DniController extends Controller
 {
     public function obtenerDatos($dni)
     {
+        if (!preg_match('/^\d{8}$/', $dni)) {
+            return response()->json(['success' => false, 'message' => 'DNI inválido'], 422);
+        }
+
         try {
-            $token = env('API_PERU_TOKEN');
+            $token = config('services.apiperu.token');
             
             if (!$token) {
                 return response()->json(['success' => false, 'message' => 'Token no configurado'], 500);
@@ -38,7 +42,8 @@ class DniController extends Controller
             return response()->json(['success' => false, 'message' => 'DNI no encontrado'], 404);
 
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            Log::error('Consulta DNI falló: '.$e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Servicio de DNI no disponible'], 500);
         }
     }
 }

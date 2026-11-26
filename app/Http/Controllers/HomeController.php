@@ -16,11 +16,11 @@ class HomeController extends Controller
 
     public function index()
     {
-        $hoy = now()->format('Y-m-d');
+        $hoy = today()->toDateString();
         $userId = Auth::id();
     
         // 1. Obtenemos TODAS las reuniones programadas para hoy
-        $reunionesHoy = Meeting::where('fecha', $hoy)->get();
+        $reunionesHoy = Meeting::whereDate('fecha', $hoy)->get();
     
         // 2. Cargamos TODAS las asistencias del usuario de hoy
         // Quitamos el keyBy() para que traiga tanto la de la mañana como la de la tarde
@@ -29,7 +29,7 @@ class HomeController extends Controller
             ->get(); // Retorna una colección limpia
     
         // 3. Próximas reuniones (de mañana en adelante)
-        $proximasReuniones = Meeting::where('fecha', '>', $hoy)
+        $proximasReuniones = Meeting::whereDate('fecha', '>', $hoy)
             ->orderBy('fecha', 'asc')
             ->get();
     

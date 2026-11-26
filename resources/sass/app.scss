@@ -1,8 +1,112 @@
 // Fonts
-@import url('https://fonts.bunny.net/css?family=Nunito');
+@import url('https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800');
 
 // Variables
 @import 'variables';
 
 // Bootstrap
 @import 'bootstrap/scss/bootstrap';
+
+// ---------- Componentes propios ----------
+.app-navbar {
+    background: linear-gradient(120deg, $dark 0%, #1e3a8a 100%);
+    .navbar-brand { font-weight: 800; letter-spacing: -.02em; }
+    .nav-link { color: rgba(#fff, .75); font-weight: 600; border-radius: $border-radius; padding: .45rem .85rem !important; }
+    .nav-link:hover, .nav-link.active { color: #fff; background: rgba(#fff, .1); }
+}
+
+.brand-mark {
+    display: inline-grid; place-items: center;
+    width: 2.1rem; height: 2.1rem; border-radius: .6rem;
+    background: $warning; color: $dark; font-size: 1.1rem;
+}
+
+.avatar { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.avatar-sm { width: 2rem; height: 2rem; }
+.avatar-md { width: 2.75rem; height: 2.75rem; }
+.avatar-xl { width: 8rem; height: 8rem; }
+
+.card { box-shadow: 0 1px 2px rgba($dark, .04), 0 4px 16px rgba($dark, .06); }
+.card-lift { transition: transform .2s ease, box-shadow .2s ease; }
+.card-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba($dark, .1); }
+
+.page-header {
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+    margin-bottom: 1.75rem;
+    h1 { font-size: 1.6rem; margin: 0; letter-spacing: -.02em; }
+    .subtitle { color: $secondary; margin: .15rem 0 0; }
+}
+
+.section-title {
+    font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    color: $secondary; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: .5rem;
+}
+
+.stat-card {
+    .stat-icon { width: 3rem; height: 3rem; border-radius: .8rem; display: grid; place-items: center; font-size: 1.35rem; }
+    .stat-value { font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+    .stat-label { color: $secondary; font-size: .85rem; font-weight: 600; }
+}
+
+.hero {
+    background: linear-gradient(120deg, $primary 0%, #1e3a8a 100%);
+    color: #fff; border-radius: $border-radius-lg; padding: 1.75rem 2rem; position: relative; overflow: hidden;
+    &::after {
+        content: ''; position: absolute; right: -4rem; top: -4rem; width: 14rem; height: 14rem;
+        border-radius: 50%; background: rgba(#fff, .08);
+    }
+    .hero-clock { font-size: 2.25rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+}
+
+.shift {
+    border: 1px solid $gray-200; border-radius: $border-radius-lg; padding: 1.25rem; height: 100%;
+    display: flex; flex-direction: column; gap: .75rem;
+    .shift-title { font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+    .shift-window { font-size: .85rem; color: $secondary; }
+    .btn { margin-top: auto; }
+    &.is-open { border-color: rgba($success, .4); background: rgba($success, .04); }
+    &.is-done { border-color: rgba($primary, .25); background: rgba($primary, .03); }
+}
+
+.pulse-dot {
+    width: .55rem; height: .55rem; border-radius: 50%; background: $success; display: inline-block;
+    box-shadow: 0 0 0 0 rgba($success, .6); animation: pulse 1.8s infinite;
+}
+@keyframes pulse { 70% { box-shadow: 0 0 0 .5rem rgba($success, 0); } 100% { box-shadow: 0 0 0 0 rgba($success, 0); } }
+
+.date-chip {
+    width: 3.5rem; text-align: center; border-radius: .7rem; background: rgba($warning, .15); color: darken($warning, 25%);
+    padding: .35rem 0; flex-shrink: 0;
+    .day { font-size: 1.35rem; font-weight: 800; line-height: 1.1; }
+    .month { font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+}
+
+.table > thead th {
+    font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: $secondary;
+    background: $gray-100; border-bottom-width: 1px; white-space: nowrap;
+}
+
+.badge-soft-success { background: rgba($success, .12); color: darken($success, 5%); }
+.badge-soft-warning { background: rgba($warning, .18); color: darken($warning, 22%); }
+.badge-soft-danger  { background: rgba($danger, .1);  color: $danger; }
+.badge-soft-primary { background: rgba($primary, .1); color: $primary; }
+.badge-soft-info    { background: rgba($info, .12);   color: darken($info, 8%); }
+
+.empty-state {
+    text-align: center; padding: 3rem 1rem; color: $secondary;
+    i { font-size: 2.5rem; display: block; margin-bottom: .5rem; opacity: .5; }
+}
+
+// Pantallas de autenticación
+.auth-wrap { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 2rem 1rem; }
+.auth-card { width: 100%; max-width: 440px; }
+.auth-card.wide { max-width: 560px; }
+.auth-icon {
+    width: 3.5rem; height: 3.5rem; border-radius: 1rem; display: grid; place-items: center;
+    background: rgba($primary, .1); color: $primary; font-size: 1.6rem; margin: 0 auto 1rem;
+}
+
+.form-label { font-weight: 600; font-size: .875rem; }
+
+#map { border-radius: $border-radius-lg; z-index: 0; }
